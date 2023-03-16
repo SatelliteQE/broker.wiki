@@ -20,7 +20,7 @@ Most of Broker's communication happens within internal Red Hat platforms. Howeve
 
 ## Installation
 
-Broker supports installation on Linux and Mac. Please see the respective sections for more information on each.
+Broker supports installation on Linux and Mac. Please see the [installation page](https://github.com/SatelliteQE/broker/wiki/Installation) for more information on each.
 
 ## Configuration
 
