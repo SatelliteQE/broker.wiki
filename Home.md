@@ -32,6 +32,8 @@ For more information about configuration, see the [configuration](https://github
 
 Broker's CLI is simple for users to get started, but has a number of powerful features for more advanced users. To get started, run `broker --help`
 
+See our [CLI-Usage page](https://github.com/SatelliteQE/broker/wiki/CLI-Usage) for a thorough breakdown of its functionality.
+
 ## API Usage
 
 Broker also exposes most of the same functionality the CLI provides through a Broker class. To use this class, simply import:
@@ -48,6 +50,5 @@ One of Broker's goals is the make it easy for developers to add new providers an
 ## To Do
 
 Add pages for
-* CLI Usage
 * API Usage
 * Development
