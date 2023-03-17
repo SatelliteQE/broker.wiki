@@ -41,7 +41,7 @@ Broker also exposes most of the same functionality the CLI provides through a Br
 ```python
 from broker import Broker
 ```
-You can then use the `Broker` class in a similar way to how you would use the CLI. For more examples, see the wiki page for the API.
+You can then use the `Broker` class in a similar way to how you would use the CLI. For more examples, see the [wiki page](https://github.com/SatelliteQE/broker/wiki/API-Usage) for the API.
 
 ## Development
 
@@ -50,5 +50,4 @@ One of Broker's goals is the make it easy for developers to add new providers an
 ## To Do
 
 Add pages for
-* API Usage
 * Development
