@@ -140,7 +140,7 @@ broker duplicate -b 0
 broker execute -b --workflow my-awesome-workflow --artifacts
 ```
 
-## Filter Hosts for Broker actions**
+## Filter Hosts for Broker actions
 Certain CLI actions can be used in combination with Broker's [filtering](https://github.com/SatelliteQE/broker/wiki/Filters) mechanism. Please read through the filtering section of this Wiki for more information.
 
 These typically fall into two categories:
