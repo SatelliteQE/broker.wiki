@@ -26,7 +26,7 @@ Broker supports installation on Linux and Mac. Please see the [installation page
 
 Broker's configuration file `broker_settings.yaml` should remain in Broker's base directory; this is also the location Broker will store its `inventory.yaml`. Broker's base directory is, by default, your current working directory. However, this can be set to any location you want with the `BROKER_DIRECTORY` environment variable. You can see the location Broker believes all these files to be by running `broker --version`.
 
-For more information about configuration, see the <configuration> page.
+For more information about configuration, see the [configuration](https://github.com/SatelliteQE/broker/wiki/Configuration) page.
 
 ## CLI Usage
 
@@ -48,8 +48,6 @@ One of Broker's goals is the make it easy for developers to add new providers an
 ## To Do
 
 Add pages for
-* Installation - Linux, Mac
-* Configuration
 * CLI Usage
 * API Usage
 * Development
