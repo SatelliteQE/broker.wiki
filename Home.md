@@ -51,3 +51,5 @@ One of Broker's goals is the make it easy for developers to add new providers an
 
 Add pages for
 * Development
+* FAQs
+* Common Problems
