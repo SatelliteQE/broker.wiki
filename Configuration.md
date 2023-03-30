@@ -31,7 +31,7 @@ host_ssh_key_filename: "</path/to/the/ssh-key>"
 One of the main uses of Broker is as a way to manage and interact with infrastructure, called **Hosts**. For traditional VMs, this likely will be through an SSH connection. The settings above allow you to set default values for all SSH connections to Hosts Broker receives.
 
 ### AnsibleTower Provider
-Broker allows for multiple **instances** of a provider to be in its config file. You can name an instance anything you want, then put instance-specific settings nested under the instance name. One of your instances **must** have a setting `default: True`. In the example below, you can see I have two instances defined `production` and `testing`. `production` has the setting `default: True` so, unless overridden at runtime by a user, Broker will use it as the instance of Ansible Tower it is connecting to.
+
 ```yaml
 AnsibleTower:
     instances:
@@ -89,6 +89,25 @@ The `runtime` setting is used to specify whether Broker should expect to connect
 
 Broker also has the ability to automatically map ports exposed by a container to one on its parent machine. These mapping will be stored in Broker's inventory as well as on the live Host objects themselves.
 
+
+### Simplified Provider Settings
+If you only want to have settings for one instance define, you can simplify your provider settings by removing the `instances` nesting altogether and moving all provider-specific settings to the provider's top level like below.
+```yaml
+AnsibleTower:
+    base_url: "https://<ansible tower host>/"
+    # Username AND password, OR an OAUTH token can be used for authentication
+    username: "<username>"
+    password: "<plain text password>"
+    # token: "<AT personal access token>"
+    inventory: "inventory name"
+    default: True
+    release_workflow: "remove-vm"
+    extend_workflow: "extend-vm"
+    new_expire_time: "+172800"
+    workflow_timeout: 3600
+    results_limit: 50
+```
+
 ### Nicks
 Broker allows you to define configurable nicknames as shorthand when bundling one or more arguments together. These nicks will be expanded at runtime into their argument form. Let's take a look at the below examples.
 ```yaml
@@ -123,3 +142,5 @@ Broker(test_action="fake", arg1="abc", arg2=123, arg3=True).execute()
 ## Advanced
 You may have noticed that Broker's providers have settings at both their top level and at the instance level. This is because Broker will take the instance-level settings and move them to the top level at runtime. This means that you only need to define the settings that are specific to each instance at the instance level. If you have the same username/password/token, those can remain at the top level.
 The same is true in reverse. You can also override the top-level settings at each instance.
+
+One important note for this is that if you are setting your top-level settings via environment variables, they will override your instance-level settings by default. You can swap this preference by adding `override_envars: True` in your instance's settings. See the `TestProvider` in the example settings file.
