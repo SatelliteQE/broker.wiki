@@ -89,6 +89,11 @@ The `runtime` setting is used to specify whether Broker should expect to connect
 
 Broker also has the ability to automatically map ports exposed by a container to one on its parent machine. These mapping will be stored in Broker's inventory as well as on the live Host objects themselves.
 
+**Note:** Using docker as the container runtime requires that the `docker` package be installed and the `docker` service be running on the machine executing broker. Additionally, by default, the SSH key of the local system user executing broker will be used to authenticate to the `remote` Container provider. Consequently, that user's SSH public key must be copied to the appropriate user on the `remote` provider system. For example, if `user1` will be executing broker to deploy containers as the `root` user on `docker-host.example.com`, execute the `ssh-copy-id` command as follows while logged in as `user1`: 
+```
+[user1@localsystem]$ ssh-copy-id root@docker-host.example.com
+```
+
 
 ### Simplified Provider Settings
 If you only want to have settings for one instance define, you can simplify your provider settings by removing the `instances` nesting altogether and moving all provider-specific settings to the provider's top level like below.
