@@ -63,6 +63,7 @@ Error: If libsshX.Y.dylib cannot be found, follow the additional steps:
 ```export DYLD_LIBRARY_PATH=/opt/homebrew/Cellar/libssh2/1.10.0/lib/```
 - Place the export statement in your working shell config; .zshrc etc
 
+# Container Provider
 If you are using the Container provider, then install the extra dependency based on your container runtime of choice.
 ```
 pip install broker[podman]
@@ -74,3 +75,24 @@ These may not work correctly in non-bash environments.
 Broker can also be ran outside of its base directory. In order to do so, specify the directory broker's files are in with the
 `BROKER_DIRECTORY` envronment variable.
 ```BROKER_DIRECTORY=/home/jake/Programming/broker/ broker inventory```
+
+# Beaker Provider
+The beaker provider uses the `bkr` cli utility provided by the `beaker-client` python package.
+The supported auth type for this is kerberos-based. Due to this, we need to add an additional system-level dependency.
+```
+sudo dnf install -y krb5-devel
+```
+Then install broker's beaker dependencies
+```
+pip install broker[beaker]
+```
+Finally, create the directory and put these contents in `~/.beaker_client/config`
+```
+KRB_REALM = "IPA.<HOST>.COM"
+AUTH_METHOD = "krbv"
+HUB_URL = "https://beaker.engineering.<host>.com/"
+```
+At this point, you should obtain a new kerberos ticket through whatever means you normally would (`kinit`), then test if everything is properly configured by running the below command. If no errors are raised, then you're good to go!
+```
+broker providers Beaker --jobs --mine
+```
