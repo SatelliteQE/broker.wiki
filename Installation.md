@@ -86,7 +86,14 @@ Then install broker's beaker dependencies
 ```
 pip install broker[beaker]
 ```
+Next, you will want to add/update the Beaker section of Broker's settings file.
+At a minimum, you will need to add in the `hub_url`
+```yaml
+Beaker:
+    hub_url: https://beaker.engineering.<host>.com
+```
 Finally, create the directory and put these contents in `~/.beaker_client/config`
+**Note:* Please pay attention to the KRB_REALM as it is case sensitive!
 ```
 KRB_REALM = "IPA.<HOST>.COM"
 AUTH_METHOD = "krbv"
