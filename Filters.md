@@ -7,32 +7,7 @@ Broker's inventory filters are based on what is stored in its local inventory fi
 ## Results Filters
 This type of filter is used against the output of some of Broker's commands where a list of results is passed in. The filter will be matched against each item in the list and only those matching the filter will be returned.
 
-## (0.2.0) Filter Syntax
-
-Filters take the form `"(property)(condition)(value)"`. Filters have several possible conditions:
- - `<` means "in" or that the filter value exists within the actual value
- - `=` means "equals"
- - `{` means "starts with"
- - `}` means "ends with"
-
-Furthermore, putting a `!` before the condition inverts the filter. So `!=` means "not equals" and `!<` means "not in".
-
-You can also chain multiple filters together by separating them with a comma. These are additive AND filters where each filter condition must match.
-
-### Example filters
-#### Inventory Filters
-`--filter 'hostname<test'` The string test should exist somewhere in the hostname value
-
-`--filter '_broker_args.template{deploy-sat'` The template should start with the string "deploy-sat"
-
-`--filter 'name<test,_broker_args.provider!=RHV'` The host's name should have "test" in it and the provider should not equal "RHV".
-
-#### Results Filters
-`--results-filter 'res<test'` Each result in the list must contain the string "test"
-
-'--results-filter 'res}example'` Each result in the list must end with the string "example"
-
-## (0.3.0) Filter Syntax
+## Filter Syntax
 
 Filters are any valid python expression that acts upon a filterable object. A filterable object is a list typically noted with either `@inv` or `@res`. Broker will replace that notation, in the filter expression, with a valid list whose contents are context-dependent.
 
