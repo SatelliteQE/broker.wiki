@@ -6,6 +6,8 @@ DynaConf integration provides support for setting environment variables to overr
 
 An environment variable override would take the form of: `BROKER_AnsibleTower__base_url="https://my.ansibletower.instance.com"`. Note the use of double underscores to model nested maps in yaml.
 
+From Broker 0.6.x and onward it is recommended to use the `broker config` command group to interact with Broker's configuration file. See the section on that below for more information.
+
 Let's take a look at the [example settings file](https://github.com/SatelliteQE/broker/blob/master/broker_settings.yaml.example) and break down some important settings and concepts.
 
 ## Example File Breakdown
@@ -23,19 +25,25 @@ The valid values for these fields are:
  * error
 
 ```yaml
-host_username: "root"
-host_password: "<password>"
-host_ssh_port: "<port>"
-host_ssh_key_filename: "</path/to/the/ssh-key>"
+ssh:
+  backend: hussh
+  host_username: root
+  host_password: toor
+  host_ipv6: false
+  host_ipv4_fallback: true
 ```
 One of the main uses of Broker is as a way to manage and interact with infrastructure, called **Hosts**. For traditional VMs, this likely will be through an SSH connection. The settings above allow you to set default values for all SSH connections to Hosts Broker receives.
+
+Broker also supports a number of backend libraries that perform the actual ssh interactions. You can set your desired backend in this field. However, be sure you also install the corresponding dependency! `(uv) pip install broker[hussh]`
+
+You can also try to force an ipv6 connection against a host when establishing an ssh connection. However, if that fails, broker can also attempt to fall back to ipv4 if you let it. 
 
 ### AnsibleTower Provider
 
 ```yaml
 AnsibleTower:
     instances:
-        - production:
+        production:
             base_url: "https://<ansible tower host>/"
             # Username AND password, OR an OAUTH token can be used for authentication
             username: "<username>"
@@ -43,7 +51,7 @@ AnsibleTower:
             # token: "<AT personal access token>"
             inventory: "inventory name"
             default: True
-        - testing:
+        testing:
             base_url: "https://<ansible tower host>/"
             # Username AND password, OR an OAUTH token can be used for authentication
             username: "<username>"
@@ -67,12 +75,12 @@ Much like the AnsibleTower section, the Container provider example also has two 
 ```yaml
 Container:
     instances:
-        - docker:
+        docker:
             host_username: "<username>"
             host_password: "<plain text password>"
             host_port: None
             default: True
-        - remote:
+        remote:
             host: "<remote hostname>"
             host_username: "<username>"
             host_password: "<plain text password>"
@@ -149,3 +157,118 @@ You may have noticed that Broker's providers have settings at both their top lev
 The same is true in reverse. You can also override the top-level settings at each instance.
 
 One important note for this is that if you are setting your top-level settings via environment variables, they will override your instance-level settings by default. You can swap this preference by adding `override_envars: True` in your instance's settings. See the `TestProvider` in the example settings file.
+
+# Config CLI
+Broker offers a convenient command group to assist in viewing, editing, and migrating your configuration file.
+
+## broker config view
+Simply just print out the config when no config chunk is passed in
+```
+broker config view
+```
+When a config chunk is passed in, print out just that chunk
+```
+broker config view Container
+
+broker config view Container.instances.remote
+```
+
+## What is a "chunk"
+A chunk is any section of the config smaller than the whole
+
+Since broker uses yaml for it's config, each chunk is likely to be a key
+
+We will use dotted notation to access nested chunks
+
+```
+broker config view Container.instances.remote
+```
+
+## broker config edit
+When no chunk is passed in, edit the entire config file
+```
+broker config edit
+```
+When passed a valid config **chunk**, edit that chunk
+```
+broker config edit AnsibleTower
+
+broker config view Container.instances.remote
+```
+
+## broker config set
+Set the value of a single config entry
+```
+broker config set Container.host_name test.host
+```
+Or copy the contents of a file into a config chunk
+```
+broker config set Foreman foreman_settings.yaml
+
+broker config set Container.instances.local local_podman.json
+```
+
+## broker config restore
+Did you make a mistake in your last `edit` or `set`? That's ok, because each time you perform one of those actions, broker will make a backup if your settings before the change. You can then restore from that backup by using the `restore` command.
+```
+broker config restore
+```
+However, there is only one backup file, so you can't restore further than your last change!
+
+## broker config nicks
+Some users just want to see a list of their active nicks
+```
+broker config nicks
+```
+Will just print out a list of the current nicks
+
+You can also see details of a specific nick
+```
+broker config nick sat617
+
+# This is basically just an alias for
+
+broker config view nicks.sat617
+```
+
+## broker config init
+Gives users a more explicit way to get their settings
+```
+broker config init
+
+# can also just init one chunk
+broker config init Container
+
+# can also choose the source file
+broker config init Container --from /path/to/settings.yaml
+broker config init --from https://raw.githubuser.../file.yaml
+```
+Will still automatically run when needed
+
+## broker config migrate
+Migrate an old config to the current version of broker
+```
+broker config migrate
+```
+Each config file will have a `_version` attribute that will only be updated by the migrate command (or manually)
+
+These migrations will attempt to run automatically. However, you can also force migrations for a specific version to run.
+```
+broker config migrate --force-version 0.6.0
+```
+
+## broker config validate
+Validate high-level config chunks
+```
+# base settings <base>
+broker config validate
+
+# validate a provider
+broker config validate AnsibleTower
+
+# validate a provider instance
+broker config validate Container:ipv4_podman
+
+# validate all settings
+broker config validate all
+```
