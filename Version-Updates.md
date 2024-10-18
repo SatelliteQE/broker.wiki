@@ -6,7 +6,7 @@ Other major changes are related to the CLI user experience.
 
 ### broker config cli
 In order to make it easier for users to view, edit, and share their configuration, we added this new sub-command group.
-You can find the full details of the new functionality on its dedicated page.
+You can find the full details of the new functionality on its [dedicated page](https://github.com/SatelliteQE/broker/wiki/Configuration#config-cli).
 However, here is how to use the core functionality.
 
 #### broker config view
