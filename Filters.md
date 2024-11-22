@@ -13,17 +13,17 @@ Filters are any valid python expression that acts upon a filterable object. A fi
 
 ### Example Filters
 #### Inventory Filters
-`--filter '"test" in @inv.hosname'` The string "test" exists somewhere in the hostname value
+`--filter '"test" in @inv.hostname'` The string "test" exists somewhere in the hostname value
 
 `--filter '@inv[-1]'` Use the last host in the inventory
 
-`--filter '@inv[3:7]'` Pick the 3rd through 6th hosts in the inventory
+`--filter '@inv[3:7]'` Pick the 4th through 7th hosts in the inventory
 
 `--filter '@inv._broker_args.template.startswith("deploy-sat")'` The template should start with the string "deploy-sat"
 
 You can also chain multiple filters together, feeding the results of the previous filter into the next, using the pipe `|` symbol. This allows you to perform multiple layers of filtering in a single expression.
 
-`--filter '"test" in @inv.name | @inv._broker_args.provider != "RHEV"'` The host's name should have test in it and the provider should not equal RHEV.
+`--filter '"test" in @inv.name | @inv._broker_args.provider != "RHV"'` The host's name should have test in it and the provider should not equal RHV.
 
 #### Results Filters
 
