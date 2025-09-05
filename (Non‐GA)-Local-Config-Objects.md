@@ -1,16 +1,21 @@
 # Using Localized Configurations
 
-While Broker relies on a global settings object for most operations, there are scenarios where you might need to use a different, isolated configuration. For instance, you may want to interact with a provider using a separate set of credentials or test a specific configuration without modifying the global `broker_settings.yaml` file.
+Broker offers powerful flexibility for managing configurations. While a central `broker_settings.yaml` is used by default, you can create and use isolated settings objects for specific tasks. This is ideal for scenarios like:
 
-This is possible by creating a local settings object and passing it to the `Broker`, `Provider`, or `Host` classes upon instantiation.
+*   Using different credentials for a provider without changing global settings.
+*   Testing new configuration values in an isolated environment.
+*   Running multiple Broker instances with distinct configurations simultaneously.
+*   Embedding Broker in an application with a programmatic and self-contained configuration.
+
+This guide explains how to create and use these localized configurations.
 
 ## Creating a Local Settings Object
 
-The `broker.settings.create_settings` function provides a flexible way to create isolated settings objects. This is the preferred method when you are not relying on the global `broker_settings.yaml` file, as it allows you to build a configuration from scratch.
+The primary way to create a custom configuration is with the `broker.settings.create_settings` helper function. It allows you to build a settings object from various sources.
 
 ### From a Dictionary
 
-You can create a settings object directly from a Python dictionary. This is useful for programmatic configuration.
+For programmatic configuration, you can create a settings object directly from a Python dictionary.
 
 ```python
 from broker.settings import create_settings
@@ -32,13 +37,12 @@ local_settings = create_settings(config_dict=my_config)
 
 ### From a YAML file
 
-Alternatively, you can load settings from a YAML file. This is ideal if you want to manage separate configuration files.
+You can also load settings from any YAML file, which is useful for managing multiple, distinct configuration files.
 
 ```python
 from broker.settings import create_settings
 
-# Assume you have a 'special_config.yaml' file
-# with content like:
+# Assume you have a 'special_config.yaml' file:
 # CONTAINER:
 #   RUNTIME: "podman"
 #   HOST: "unix:///run/user/1000/podman/podman.sock"
@@ -47,55 +51,66 @@ from broker.settings import create_settings
 file_settings = create_settings(config_file="/path/to/special_config.yaml")
 ```
 
-### Cloning Global Settings
+### Cloning and Modifying Global Settings
 
-If you only need to modify a few values from your existing global configuration, you can clone the global settings object. The `broker.helpers.clone_global_settings` function provides an easy way to do this.
+If you just need to tweak the existing global configuration, you can clone it. This creates a deep copy that you can modify without affecting the original.
 
 ```python
-from broker.helpers import clone_global_settings
+from broker.settings import clone_global_settings
 
 # Create a deep copy of the global settings
 local_settings = clone_global_settings()
 
-# Now you can modify the local_settings object without affecting the global one.
-local_settings.ANSIBLETOWER.BASE_URL = "https://tower.example.org"
+# Now, you can safely modify it
+local_settings.ANSIBLETOWER.BASE_URL = "https://staging-tower.example.org"
+local_settings.SSH.HOST_USERNAME = "staging_user"
 ```
 
-## Disabling the Global Configuration
+## How Local Settings Work: Isolation by Default
 
-If you want to prevent Broker from loading any global configuration file (`~/.broker/broker_settings.yaml`), you can do so by setting a class variable on the `ConfigManager` before any Broker components are used. This is useful if you are embedding Broker in an application and want to ensure that it only uses the configuration you provide programmatically.
+When you instantiate a `Broker`, `Provider`, or `Host` object, it is automatically provided with an isolated configuration:
 
-You can also achieve this by setting the `BROKER_NO_GLOBAL_CONFIG` environment variable.
+1.  **If you pass a `broker_settings` object:** The instance will use that specific object.
+2.  **If you do not pass one:** The instance will automatically receive a *clone* of the global settings.
 
-Here is how you can disable it using Python:
+This means that any modifications to an instance's settings (e.g., `my_host._settings.SSH.HOST_USERNAME = 'new_user'`) will **not** affect the global configuration or any other instances. This design ensures predictable behavior and prevents side effects.
+
+## Completely Disabling the Global Configuration
+
+In some cases, you might want to prevent Broker from loading the global `broker_settings.yaml` file entirely. This is useful in controlled environments or when embedding Broker in another application, ensuring that no external configuration files can interfere.
+
+You can achieve this in two ways:
+
+1.  **Via Environment Variable:** Set the `BROKER_NO_GLOBAL_CONFIG` environment variable to any value (e.g., `export BROKER_NO_GLOBAL_CONFIG=1`).
+
+2.  **Programmatically:** Set a class-level attribute on `ConfigManager` *before* any Broker modules are imported or used.
 
 ```python
 from broker.config_manager import ConfigManager
 
-# Disable loading of the global configuration file
+# This must be done early, before other Broker components are initialized
 ConfigManager.no_global_config = True
 
-# Now, any subsequent calls to create_settings() or instantiations of Broker
-# will not attempt to load the global settings file if it's not found,
-# and will start with a clean slate of default values.
+# Now, Broker will not attempt to load ~/.broker/broker_settings.yaml.
+# It will start with a clean slate of default values, which can be
+# populated from environment variables or a settings object you provide.
 from broker.settings import create_settings
 
-# This will not load any global settings file.
-# It will only use default values and environment variables.
+# This will only use default values and environment variables.
 settings = create_settings()
 ```
 
 ## Usage with Broker Components
 
-You can pass your customized settings object directly to the `Broker`, `Provider`, or `Host` constructors. The instance will then use these settings for all its operations.
+To use your custom configuration, simply pass it to the constructor of a `Broker`, `Provider`, or `Host` object using the `broker_settings` argument. The instance will then use these settings for all its operations, including validation.
 
-### Usage with the `Broker` Class
+### With the `Broker` Class
 
 ```python
 from broker.broker import Broker
 from broker.settings import create_settings
 
-# Create a settings object from a dictionary
+# Create a settings object for a specific Tower instance
 broker_config = {
     "ANSIBLETOWER": {
         "BASE_URL": "https://special-tower.example.com",
@@ -103,7 +118,6 @@ broker_config = {
     }
 }
 local_settings = create_settings(config_dict=broker_config)
-
 
 # Instantiate Broker with the local settings
 broker = Broker(
@@ -115,9 +129,9 @@ broker = Broker(
 hosts = broker.checkout()
 ```
 
-### Usage with Provider Classes
+### With Provider Classes
 
-If you are using a `Provider` class directly, you can pass the `broker_settings` object to its constructor. The provider will then operate using that specific configuration.
+You can also scope a configuration to a single provider instance. The provider will validate its settings against the provided configuration.
 
 ```python
 from broker.providers.container import Container
@@ -133,15 +147,16 @@ podman_config = {
 podman_settings = create_settings(config_dict=podman_config)
 
 # Instantiate the provider with the custom settings
+# The provider will validate its section of the config ('CONTAINER')
 container_provider = Container(broker_settings=podman_settings)
 
 # This action will be performed using the Podman runtime specified above
 apps = container_provider.provider_help(container_apps=True)
 ```
 
-### Usage with Host Classes
+### With Host Classes
 
-Similarly, a `Host` object can be initialized with a local settings object. This is particularly useful for defining custom SSH connection parameters (like usernames, ports, or timeouts) for a specific host without altering the global SSH configuration.
+A `Host` object can be initialized with a local settings object to customize SSH connection parameters without altering the global configuration.
 
 ```python
 from broker.hosts import Host
@@ -151,7 +166,8 @@ from broker.settings import create_settings
 special_ssh_config = {
     "SSH": {
         "HOST_USERNAME": "testuser",
-        "HOST_CONNECTION_TIMEOUT": 10
+        "HOST_CONNECTION_TIMEOUT": 10,
+        "HOST_SSH_PORT": 2222
     }
 }
 special_ssh_settings = create_settings(config_dict=special_ssh_config)
@@ -162,7 +178,8 @@ my_host = Host(
     broker_settings=special_ssh_settings
 )
 
-# The connection will use 'testuser' and a 10-second timeout
+# The connection will use 'testuser', a 10-second timeout, and port 2222,
+# as defined in our special_ssh_settings object.
 my_host.connect()
 result = my_host.session.run("whoami")
 print(result.stdout) # ==> "testuser"
