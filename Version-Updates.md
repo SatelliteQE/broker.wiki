@@ -1,5 +1,116 @@
 # Version Update Information
 
+## Broker 0.7 Release Notes
+
+### Major Features
+
+#### Paramiko SSH Backend Support
+
+Broker now includes a native Paramiko backend as an alternative SSH connection method. This new backend provides robust SSH connectivity with support for multiple key types (RSA, DSS, ECDSA, Ed25519), SSH agent authentication, and automatic host key management. The Paramiko backend can be selected by setting the `BROKER_SSH_BACKEND` environment variable to `paramiko`.
+
+Key capabilities:
+- Support for password and key-based authentication
+- SSH agent integration for passwordless connections
+- Automatic host key acceptance and management
+- Interactive shell support with PTY
+- File transfer via SCP and SFTP
+- Remote file copying between hosts
+
+Install with: `uv install broker[paramiko]` or `pip install broker[paramiko]`
+
+#### OpenStack Provider
+
+Broker now supports OpenStack as a provider for provisioning and managing virtual machines. The OpenStack provider integrates with the OpenStack SDK to offer flexible VM lifecycle management with support for templates, multiple authentication methods, and resource discovery.
+
+Key features:
+- Multiple authentication methods: clouds.yaml configuration, application credentials, or username/password
+- Template-based VM provisioning for repeatable deployments
+- Resource discovery for images, flavors, and networks
+- Automatic IP address detection for both floating and fixed IPs
+- Configurable timeouts and default parameters
+
+Install with: `uv install broker[openstack]` or `pip install broker[openstack]`
+
+Configuration example:
+```yaml
+OpenStack:
+  auth_url: "https://openstack.example.com:5000/v3"
+  username: "your-username"
+  password: "your-password"
+  project_name: "your-project"
+  default_image: "RHEL-9.5"
+  default_flavor: "m1.large"
+  default_network: "provider-network"
+  templates:
+    rhel9:
+      image: "RHEL-9.5"
+      flavor: "m1.large"
+      network: "provider-network"
+      key_name: "my-keypair"
+```
+
+#### Settings Isolation
+
+Broker now supports passing isolated settings objects to provider instances instead of relying solely on global settings. This change enables better testing practices and allows for multiple Broker instances with different configurations to coexist in the same process. The global settings behavior remains the default, ensuring backward compatibility.
+
+This enhancement affects the internal architecture and is particularly useful for:
+- Running parallel Broker operations with different configurations
+- Testing scenarios requiring isolated environments
+- Library usage where multiple callers need independent settings
+
+### Minor Changes
+
+#### Configuration Management Enhancements
+
+The configuration system has been improved with several user-facing changes:
+
+- Added `BROKER_NO_GLOBAL_CONFIG` environment variable to disable global configuration file requirements
+- Configuration migrations now properly skip example migration files
+- Added migration support for AnsibleTower's `dangling_behavior` setting (defaults to "checkin")
+- Improved validation error messages and configuration setup guidance
+
+#### AnsibleTower Provider Improvements
+
+The AnsibleTower provider includes several enhancements:
+
+- **Dangling Host Handling**: Automatic detection and management of hosts left behind by failed workflows. Configure behavior with the `dangling_behavior` setting: "checkin" (default), "store", or "prompt"
+- **Rich Output Formatting**: Provider help commands now display information in formatted tables for better readability
+- **Lazy Import**: awxkit is now imported only when the AnsibleTower provider is first used, reducing startup time and avoiding unnecessary dependencies
+- **AAP 2.5+ Support**: Improved detection and configuration for Ansible Automation Platform 2.5 and later versions
+- **Flavor Discovery**: Added support for listing available VM flavors through the provider help system
+
+#### CI/CD Improvements
+
+The GitHub Actions workflows have been reorganized for better efficiency:
+
+- Split the CodeQL workflow into separate code quality and security analysis jobs
+- Implemented conditional test execution based on changed files to reduce CI runtime
+- Added service container support for SSH backend testing
+- Updated the release workflow to use uv's native build and publish commands
+- Added dedicated testing for each SSH backend (hussh, paramiko, ssh2-python)
+
+#### Container Provider Enhancement
+
+The `create_container` method now accepts a `net_name` parameter directly, allowing for more flexible network configuration without modifying global settings. Network configuration can be specified per-container or through provider-level defaults.
+
+#### Provider Discovery Updates
+
+Provider visibility is now determined by checking if the provider is configured in settings rather than relying on a `hidden` attribute. This provides more intuitive behavior where unconfigured providers are automatically excluded from CLI help output. Providers with configurations present will be shown regardless of their implementation.
+
+#### Helper Function Improvements
+
+- `simple_retry` now supports terminal exceptions that should not be retried
+- Added `dict_to_table` helper for converting dictionaries to rich formatted tables
+- Enhanced `dictlist_to_table` with optional header display control
+- Improved inventory management with better path handling
+
+#### Bug Fixes
+
+- Fixed an issue in the ssh2-python backend where file stat operations could fail due to improper Path object handling
+- Corrected container wait condition from "excited" to "exited" in `run_wait_container`
+- Fixed typo in convert_pseudonamespaces function documentation ("PsuedoNamespace" → "PseudoNamespace")
+- Improved error handling for missing awxkit installation with clearer installation instructions
+
 ## 0.5.z -> 0.6.0
 The largest update to this version was the introduction of the `broker config` sub-command group.
 Other major changes are related to the CLI user experience.
