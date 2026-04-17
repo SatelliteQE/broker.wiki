@@ -42,16 +42,6 @@ You can use [nicks](https://github.com/SatelliteQE/broker/wiki/Configuration#nic
 broker checkout --nick rhel7
 ```
 
-## Duplicating a VM
-
-Broker offers another shortcut for checking out a VM with the same recipe as one already checked out by Broker. This is via the `duplicate` command.
-```
-broker duplicate my.awesome.vm.com
-broker duplicate 0
-broker duplicate 1 3
-broker duplicate 0 --count 2
-```
-
 ## Inventory Management
 
 Broker maintains a local inventory of the VMs and containers you've checked out. You can see these with the ```inventory``` command.
