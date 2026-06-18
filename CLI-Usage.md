@@ -65,6 +65,18 @@ This can also be combined with the user syntax above.
 broker inventory --sync Container:<username>::<instance name>
 ```
 
+### Viewing Detailed Inventory Information
+
+For a more detailed view of your inventory with human-readable timestamps, use the `--details` flag:
+```
+broker inventory --details
+```
+This displays all host information in YAML format and automatically converts timestamp fields (any field ending in `*_time`) to human-readable dates. For example:
+- Absolute timestamps (epoch values like `1779455297`) are shown as formatted dates like `Jun 09, 2026 20:11 UTC`
+- Relative durations (like `432000` seconds) are shown in a compact format like `5d`
+
+This makes it much easier to understand when time-sensitive events occurred or when a host's lease will expire, without having to manually convert Unix epoch timestamps.
+
 ## Extending VM Lease Time
 
 Providers supporting extending a VM's lease time make that functionality available through the `extend` subcommand.
