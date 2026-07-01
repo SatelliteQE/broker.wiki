@@ -1,20 +1,21 @@
 Scenarios are a powerful feature that allows you to chain multiple Broker actions together in YAML files. Instead of running separate `broker checkout`, `broker checkin`, and shell commands, you can define a complete workflow in a single scenario file.
 
-This tutorial covers everything you need to know to write effective scenarios.
+This tutorial covers everything you need to know to write effective scenarios, including Scenarios V2 features such as retries, step timeouts, assertions, metadata filtering, and migration.
 
 ## Table of Contents
 
 1. [Quick Start](#quick-start)
 2. [Scenario Structure](#scenario-structure)
-3. [Available Actions](#available-actions)
-4. [Step Configuration Options](#step-configuration-options)
-5. [Variables and Templating](#variables-and-templating)
-6. [Host Selection and Inventory Filters](#host-selection-and-inventory-filters)
-7. [Loops](#loops)
-8. [Error Handling](#error-handling)
-9. [Capturing Output](#capturing-output)
-10. [Complete Examples](#complete-examples)
-11. [CLI Reference](#cli-reference)
+3. [Scenarios V2 Highlights](#scenarios-v2-highlights)
+4. [Available Actions](#available-actions)
+5. [Step Configuration Options](#step-configuration-options)
+6. [Variables and Templating](#variables-and-templating)
+7. [Host Selection and Inventory Filters](#host-selection-and-inventory-filters)
+8. [Loops](#loops)
+9. [Error Handling](#error-handling)
+10. [Capturing Output](#capturing-output)
+11. [Complete Examples](#complete-examples)
+12. [CLI Reference](#cli-reference)
 
 ---
 
@@ -53,9 +54,14 @@ broker scenarios execute my_first_scenario
 
 ## Scenario Structure
 
-A scenario file has three main sections:
+A scenario file has three core sections (`config`, `variables`, and `steps`) plus optional top-level metadata for organization and filtering:
 
 ```yaml
+# optional metadata fields (free-form)
+author: "QE Team"
+tags: ["ci", "rhel9"]
+priority: "high"
+
 # config: Optional global settings
 config:
   inventory_path: /path/to/custom_inventory.yaml  # Custom inventory file
@@ -130,9 +136,75 @@ broker scenarios execute my_scenario --RHEL_VERSION 8.10 --HOST_COUNT 5
 
 ---
 
+## Scenarios V2 Highlights
+
+Scenarios V2 adds several optional capabilities while remaining backward compatible with existing scenarios.
+
+### Retry Support
+
+Automatically retry transient failures:
+
+```yaml
+- name: Wait for SSH readiness
+  action: ssh
+  arguments:
+    command: "echo ready"
+  with:
+    hosts: scenario_inventory
+  retry:
+    count: 5
+    delay: "30s"  # also accepts integers (seconds), "5m", "1h", "1d"
+```
+
+### Step-Level Timeouts
+
+Set a maximum runtime for any step:
+
+```yaml
+- name: Provision VM
+  action: checkout
+  arguments:
+    workflow: deploy-rhel9
+  timeout: "5m"   # supports "300s", "5m", "2h", "1d", or integer seconds
+```
+
+### Assert Action
+
+Validate assumptions in the workflow:
+
+```yaml
+- name: Verify host count
+  action: assert
+  arguments:
+    that: "{{ len(scenario_inventory) >= 2 }}"
+    fail_msg: "Expected at least 2 hosts"
+```
+
+### Metadata + Filtering
+
+Add top-level metadata and filter scenarios from the CLI:
+
+```bash
+broker scenarios list --tag ci
+broker scenarios list --filter '"ci" in @res.tags and @res.priority == "high"'
+```
+
+### Migration Command
+
+Upgrade older scenarios safely:
+
+```bash
+broker scenarios migrate my_scenario --dry-run
+broker scenarios migrate my_scenario
+```
+
+For full release notes and deeper examples, see [What's New in Scenarios V2](https://github.com/SatelliteQE/broker/wiki/What's-New-in-Scenarios-V2).
+
+---
+
 ## Available Actions
 
-Scenarios support 11 different actions:
+Scenarios support 12 different actions:
 
 ### `checkout` - Provision Hosts
 
@@ -332,6 +404,25 @@ Writes content to stdout, stderr, or a file.
 
 **Output:** The content that was written.
 
+### `assert` - Validate Conditions
+
+Validates one or more conditions and fails the step if any assertion is false.
+
+```yaml
+- name: Verify prerequisites
+  action: assert
+  arguments:
+    that:
+      - "{{ len(scenario_inventory) > 0 }}"
+      - "{{ required_var is defined }}"
+    fail_msg: "Prerequisites not met"
+```
+
+**Notes:**
+- `that` accepts a single expression or a list of expressions
+- Expressions can use Jinja filters and Pythonic helpers like `len(...)`
+- Use `fail_msg` to provide a clear failure reason
+
 ### `exit` - Exit Scenario
 
 Terminates scenario execution with a return code.
@@ -382,11 +473,39 @@ Human-readable identifier for the step. Used for logging and step memory referen
 
 ### `action` (required)
 
-One of the 11 available actions.
+One of the 12 available actions.
 
 ### `arguments` (optional)
 
 Key-value pairs passed to the action. Supports templating.
+
+### `timeout` (optional)
+
+Maximum execution time for the step. Applies to all actions.
+
+```yaml
+- name: Provision host with timeout
+  action: checkout
+  arguments:
+    workflow: deploy-rhel
+  timeout: "5m"                    # also accepts "300s" or 300
+```
+
+### `retry` (optional)
+
+Retries a failed step automatically.
+
+```yaml
+- name: Retry SSH while host boots
+  action: ssh
+  arguments:
+    command: "systemctl is-system-running --wait"
+  with:
+    hosts: scenario_inventory
+  retry:
+    count: 10
+    delay: "5s"
+```
 
 ### `with` - Target Host Selection
 
@@ -964,6 +1083,12 @@ steps:
 
 ```bash
 broker scenarios list
+
+# Filter by metadata tag
+broker scenarios list --tag ci
+
+# Filter with full expression syntax
+broker scenarios list --filter '"rhel9" in @res.tags and @res.author == "QE Team"'
 ```
 
 Shows all scenarios in `~/.broker/scenarios/`.
@@ -1004,6 +1129,16 @@ broker scenarios validate my_scenario
 
 Checks syntax and schema validation without executing.
 
+### Migrate a Scenario
+
+```bash
+# Preview migration changes
+broker scenarios migrate my_scenario --dry-run
+
+# Apply migration (creates .bak backup)
+broker scenarios migrate my_scenario
+```
+
 ---
 
 ## Tips and Best Practices
@@ -1023,6 +1158,14 @@ Checks syntax and schema validation without executing.
 7. **Use variables for flexibility**: Define configurable values in the `variables` section so they can be overridden via CLI.
 
 8. **Handle errors gracefully**: Use `on_error` blocks for critical steps that need cleanup on failure.
+
+9. **Use retries for flaky operations**: Add `retry` to steps that depend on infrastructure readiness.
+
+10. **Set step timeouts**: Prevent long-running steps from hanging indefinitely.
+
+11. **Add assertions for fast feedback**: Use `assert` to validate prerequisites and expected outcomes.
+
+12. **Use metadata for discoverability**: Add top-level fields like `author`, `tags`, and `priority` for filtering with `broker scenarios list --filter` and `--tag`.
 
 ---
 
