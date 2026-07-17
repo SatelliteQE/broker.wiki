@@ -1,6 +1,6 @@
 Broker scenarios now support executing commands directly on the **local machine** — the same host where Broker is running. All changes are **100% backward compatible** - existing scenarios continue to work without modification.
 
-## 🎯 New Features
+## New Features
 
 ### 1. `local_exec` Action — Run Commands Locally
 
@@ -199,7 +199,7 @@ steps:
 
 ---
 
-### 🔒 Security Note
+### Security Note
 
 `local_exec` executes arbitrary shell commands on the machine running Broker with the same privileges as the Broker process itself. Be aware:
 
@@ -287,7 +287,7 @@ steps:
 
 ---
 
-## 🔄 Backward Compatibility
+## Backward Compatibility
 
 **All new features are optional.** Existing scenarios work without modification:
 
@@ -297,7 +297,7 @@ steps:
 
 ---
 
-## 🚀 Getting Started
+## Getting Started
 
 ### Migrate an existing scenario to v3
 
@@ -327,7 +327,7 @@ steps:
 
 ---
 
-## 📚 Resources
+## Resources
 
 - **Migration Guide**: Run `broker scenarios migrate --help`
 - **Full Documentation**: [Scenarios Tutorial](https://github.com/SatelliteQE/broker/wiki/Scenarios-Tutorial)
