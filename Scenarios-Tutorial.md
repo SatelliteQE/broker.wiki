@@ -1,21 +1,22 @@
 Scenarios are a powerful feature that allows you to chain multiple Broker actions together in YAML files. Instead of running separate `broker checkout`, `broker checkin`, and shell commands, you can define a complete workflow in a single scenario file.
 
-This tutorial covers everything you need to know to write effective scenarios, including Scenarios V2 features such as retries, step timeouts, assertions, metadata filtering, and migration.
+This tutorial covers everything you need to know to write effective scenarios, including Scenarios V2 features such as retries, step timeouts, assertions, metadata filtering, and migration, as well as the Scenarios V3 `local_exec` action for running commands on the local machine.
 
 ## Table of Contents
 
 1. [Quick Start](#quick-start)
 2. [Scenario Structure](#scenario-structure)
 3. [Scenarios V2 Highlights](#scenarios-v2-highlights)
-4. [Available Actions](#available-actions)
-5. [Step Configuration Options](#step-configuration-options)
-6. [Variables and Templating](#variables-and-templating)
-7. [Host Selection and Inventory Filters](#host-selection-and-inventory-filters)
-8. [Loops](#loops)
-9. [Error Handling](#error-handling)
-10. [Capturing Output](#capturing-output)
-11. [Complete Examples](#complete-examples)
-12. [CLI Reference](#cli-reference)
+4. [Scenarios V3 Highlights](#scenarios-v3-highlights)
+5. [Available Actions](#available-actions)
+6. [Step Configuration Options](#step-configuration-options)
+7. [Variables and Templating](#variables-and-templating)
+8. [Host Selection and Inventory Filters](#host-selection-and-inventory-filters)
+9. [Loops](#loops)
+10. [Error Handling](#error-handling)
+11. [Capturing Output](#capturing-output)
+12. [Complete Examples](#complete-examples)
+13. [CLI Reference](#cli-reference)
 
 ---
 
@@ -202,9 +203,48 @@ For full release notes and deeper examples, see [What's New in Scenarios V2](htt
 
 ---
 
+## Scenarios V3 Highlights
+
+Scenarios V3 introduces the `local_exec` action, allowing you to execute shell commands on the local machine (where Broker is running) as part of your scenario workflows. All changes are backward compatible — existing scenarios work without modification.
+
+### `local_exec` Action
+
+Run commands locally and capture output just like the `ssh` action:
+
+```yaml
+_spec_ver: 3
+
+steps:
+  - name: Get local git revision
+    action: local_exec
+    arguments:
+      command: "git rev-parse --short HEAD"
+    capture:
+      as: git_rev
+      transform: "{{ step.output.stdout | trim }}"
+
+  - name: Display revision
+    action: output
+    arguments:
+      content: "Building from revision: {{ git_rev }}"
+```
+
+### Spec Version Requirement
+
+To use `local_exec`, add `_spec_ver: 3` to your scenario file or migrate with:
+
+```bash
+broker scenarios migrate my_scenario --dry-run
+broker scenarios migrate my_scenario
+```
+
+For full documentation including timeout behavior, error handling patterns, and security considerations, see [What's New in Scenarios V3](https://github.com/SatelliteQE/broker/wiki/What's-New-in-Scenarios-V3).
+
+---
+
 ## Available Actions
 
-Scenarios support 12 different actions:
+Scenarios support 13 different actions:
 
 ### `checkout` - Provision Hosts
 
@@ -264,6 +304,46 @@ Runs shell commands on target hosts.
 **Output:**
 - Single host: A Result object with `stdout`, `stderr`, and `status` attributes
 - Multiple hosts: Dictionary mapping hostname to Result object
+
+### `local_exec` - Execute Local Commands
+
+Runs shell commands on the local machine (the host where Broker is running). Requires `_spec_ver: 3` in the scenario file.
+
+```yaml
+- name: Get local hostname
+  action: local_exec
+  arguments:
+    command: "hostname"
+  capture:
+    as: local_host
+
+- name: Build project locally
+  action: local_exec
+  arguments:
+    command: "make build"
+    cwd: "/path/to/project"
+    env:
+      BUILD_ENV: "ci"
+      VERBOSE: "1"
+    timeout: 300
+```
+
+**Arguments:**
+
+| Argument | Required | Description |
+|----------|----------|-------------|
+| `command` | Yes | Shell command string to execute |
+| `timeout` | No | Max seconds to wait; returns `status=-1` on timeout |
+| `cwd` | No | Working directory for the command |
+| `env` | No | Dict of environment variables to merge with the current environment |
+
+**Output:** A Result object with `stdout`, `stderr`, and `status` attributes (same as `ssh`). On timeout, `status` is `-1` with partial output available.
+
+**Notes:**
+- Commands run under the system shell (`/bin/sh -c`), so pipes, redirections, and variable expansion work as expected
+- Non-zero exit codes do **not** fail the scenario automatically — use `assert` or `on_error` to handle failures explicitly
+- Works with `capture`, `retry`, `loop`, `when`, and other step options
+- See [What's New in Scenarios V3](https://github.com/SatelliteQE/broker/wiki/What's-New-in-Scenarios-V3) for advanced examples and security considerations
 
 ### `scp` - Copy Files to Hosts
 
@@ -473,7 +553,7 @@ Human-readable identifier for the step. Used for logging and step memory referen
 
 ### `action` (required)
 
-One of the 12 available actions.
+One of the 13 available actions.
 
 ### `arguments` (optional)
 
